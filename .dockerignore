@@ -1,0 +1,18 @@
+# Dependencies — already installed inside the image via npm install
+node_modules
+
+# Environment variables — should NEVER be baked into the image
+.env
+.env.*
+
+# Git history — not needed in the image
+.git
+.gitignore
+
+# Logs
+*.log
+npm-debug.log*
+
+# Dev tooling
+.dockerignore
+README.md

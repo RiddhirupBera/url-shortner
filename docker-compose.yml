@@ -1,4 +1,4 @@
-version: "3"
+version: "3.8"
 
 services:
   app:
@@ -6,17 +6,42 @@ services:
     ports:
       - "5000:5000"
     depends_on:
-      - mongo
-      - redis
+      mongo:
+        condition: service_healthy   # waits until mongo passes its health check
+      redis:
+        condition: service_healthy   # waits until redis passes its health check
     env_file:
       - .env
+    restart: unless-stopped          # auto-restart on crash, unless manually stopped
 
   mongo:
-    image: mongo
+    image: mongo:6
     ports:
       - "27017:27017"
+    volumes:
+      - mongo_data:/data/db          # persist data across docker-compose down/up
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s                  # check every 10 seconds
+      timeout: 5s                    # fail if no response in 5 seconds
+      retries: 5                     # mark unhealthy after 5 consecutive failures
+      start_period: 20s              # give mongo 20s to boot before checks begin
 
   redis:
-    image: redis
+    image: redis:7-alpine
     ports:
       - "6379:6379"
+    volumes:
+      - redis_data:/data             # persist redis data across restarts
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  mongo_data:                        # named volume managed by Docker
+  redis_data:
